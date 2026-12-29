@@ -564,6 +564,50 @@
             "batchManage": "批量管理歌曲"
         }
     },
+    "sourceMigration": {
+        "a11y": {
+            "action": "{action}，原曲 {song}",
+            "candidate": "將 {original} 改為 {song}"
+        },
+        "title": "遷移音源",
+        "playlists": "選擇播放清單",
+        "selectLists": "請先選擇播放清單。",
+        "from": "原音源",
+        "to": "目標音源",
+        "noSongs": "所選播放清單沒有可遷移的線上歌曲。",
+        "noPlugins": "請先啟用另一個支援歌曲搜尋和播放的外掛程式。",
+        "readFailed": "播放清單讀取失敗，請重試或重新選擇。",
+        "privacy": "比對時會將歌名與歌手交給目標外掛程式搜尋。確認儲存後才會修改播放清單。",
+        "search": "比對歌曲",
+        "progress": "已搜尋 {done} / {total}",
+        "stop": "暫停比對",
+        "resume": "繼續比對並重試失敗項目",
+        "duplicate": "多首原曲選到了同一首歌，請改選或略過。",
+        "failed": "搜尋失敗，可重試",
+        "pending": "等待比對",
+        "notFound": "找不到候選，保留原曲",
+        "keep": "保留原曲，可手動選擇",
+        "selected": "改為 {song}",
+        "collapse": "收合",
+        "choose": "選擇版本",
+        "skip": "略過",
+        "reviewHint": "已預選高度相符的版本，請核對後儲存。未選取的歌曲保留原音源，能否播放取決於目標外掛程式。",
+        "resolve": "請處理重複比對",
+        "apply": "儲存換源",
+        "confirm": "將所選歌曲改為「{target}」？",
+        "consequences": "將永久修改播放清單中的 {total} 筆記錄，其中 {merged} 筆與清單中已有的歌曲合併。未選取的 {skipped} 首歌維持不變。",
+        "unavailable": "目標外掛程式已變更或停用，請重設後重新比對。",
+        "stale": "播放清單或比對結果有變化，請重設後重新比對。",
+        "writeFailed": "儲存失敗，已還原原播放清單。",
+        "degraded": "儲存空間異常，請重新啟動後檢查播放清單再操作。",
+        "reviewOnly": "只看未選取或重複的歌曲（{count}）",
+        "count": {
+            "other": "已選 {count} 首"
+        },
+        "success": {
+            "other": "已更新 {count} 筆播放清單記錄"
+        }
+    },
     "playlistDetail": {
         "createdAt": "建立於 {date}",
         "notFound": "歌單不存在",

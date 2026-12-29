@@ -56,6 +56,8 @@
 
 ## 原生与构建
 
+- 换源功能分支用 `.github/workflows/source-migration.yml` 在独立 runner 中创建 `migrationQa` 测试变体。仅构建 `fun.upup.musicfree.migrationtest`，使用调试签名和内置 JS 包，关闭正式更新并排除正式音效库。不要用发版工作流替代这项验证。
+
 - 包名 / applicationId / namespace = `fun.upup.musicfree`。Kotlin `package` 里 `fun` 是关键字，必须加反引号：`` package `fun`.upup.musicfree ``。
 - release 签名在 `android/keystore.properties`，含密码，**不读取不打印**。
 - 原生工程（settings.gradle / Podfile / MainApplication）手动维护 + expo-modules autolinking，不照抄旧版 Expo 托管配置。

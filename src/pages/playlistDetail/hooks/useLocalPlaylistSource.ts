@@ -172,6 +172,12 @@ export function useLocalPlaylistSource(id: string): MusicCollectionSource {
             disabled: degraded,
             onPress: () => navigation.navigate('EditPlaylistInfo', { id }),
         });
+        overflowActions.push({
+            label: t('sourceMigration.title'),
+            icon: 'refresh-cw',
+            disabled: degraded,
+            onPress: () => navigation.navigate('SourceMigration', { id }),
+        });
         if (detail.kind !== 'favorite') {
             overflowActions.push({
                 label: t('playlistDetail.delete'),

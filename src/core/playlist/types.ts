@@ -110,6 +110,15 @@ export interface UpdateLocalPlaylistPatch {
     description?: string | null;
 }
 
+/** 仅替换已确认的来源。lists 保留预览时各歌单的原始快照，merged 是用户同意合并的条数。 */
+export interface SourceMigration {
+    readonly lists: readonly LocalPlaylistDetail[];
+    readonly source: string;
+    readonly target: string;
+    readonly replacements: ReadonlyMap<string, MusicItem>;
+    readonly merged: number;
+}
+
 export interface AddMusicResult {
     added: number;
     duplicates: number;
@@ -230,6 +239,7 @@ export interface IPlaylist {
     reorderLocalPlaylists(orderedUserIds: readonly string[]): Promise<void>;
 
     // Local playlist music
+    migratePlaylistSources(request: SourceMigration): Promise<void>;
     addMusicToLocalPlaylist(
         playlistId: string,
         items: MusicItem | readonly MusicItem[],

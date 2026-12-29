@@ -564,6 +564,50 @@
             "batchManage": "批量管理歌曲"
         }
     },
+    "sourceMigration": {
+        "a11y": {
+            "action": "{action}，原曲 {song}",
+            "candidate": "将 {original} 换为 {song}"
+        },
+        "title": "迁移音源",
+        "playlists": "选择歌单",
+        "selectLists": "请先选择歌单。",
+        "from": "原音源",
+        "to": "目标音源",
+        "noSongs": "所选歌单没有可迁移的在线歌曲。",
+        "noPlugins": "请先启用另一个支持歌曲搜索和播放的插件。",
+        "readFailed": "歌单读取失败，请重试或重新选择。",
+        "privacy": "匹配时会把歌名和歌手发给目标插件搜索。确认保存后才会修改歌单。",
+        "search": "匹配歌曲",
+        "progress": "已搜索 {done} / {total}",
+        "stop": "暂停匹配",
+        "resume": "继续匹配并重试失败项",
+        "duplicate": "多首原曲选中了同一首歌，请改选或跳过。",
+        "failed": "搜索失败，可重试",
+        "pending": "等待匹配",
+        "notFound": "未找到候选，保留原曲",
+        "keep": "保留原曲，可手动选择",
+        "selected": "换为 {song}",
+        "collapse": "收起",
+        "choose": "选择版本",
+        "skip": "跳过",
+        "reviewHint": "已预选高度匹配的版本，请核对后保存。未选中的歌保留原音源，能否播放取决于目标插件。",
+        "resolve": "请处理重复匹配",
+        "apply": "保存换源",
+        "confirm": "将所选歌曲换到「{target}」？",
+        "consequences": "将永久修改歌单中的 {total} 条记录，其中 {merged} 条与歌单中已有的歌曲合并。未选中的 {skipped} 首歌保持不变。",
+        "unavailable": "目标插件已变更或停用，请重置并重新匹配。",
+        "stale": "歌单或匹配结果有变化，请重置后重新匹配。",
+        "writeFailed": "保存失败，已还原原歌单。",
+        "degraded": "存储异常，请重启后检查歌单再操作。",
+        "reviewOnly": "只看未选中或重复的歌曲（{count}）",
+        "count": {
+            "other": "已选 {count} 首"
+        },
+        "success": {
+            "other": "已更新 {count} 条歌单记录"
+        }
+    },
     "playlistDetail": {
         "createdAt": "创建于 {date}",
         "notFound": "歌单不存在",

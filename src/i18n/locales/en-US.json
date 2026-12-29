@@ -588,6 +588,52 @@
             "batchManage": "Batch manage songs"
         }
     },
+    "sourceMigration": {
+        "a11y": {
+            "action": "{action} for {song}",
+            "candidate": "Switch {original} to {song}"
+        },
+        "title": "Switch sources",
+        "playlists": "Choose playlists",
+        "selectLists": "Select at least one playlist.",
+        "from": "Current source",
+        "to": "New source",
+        "noSongs": "No online tracks in the selected playlists.",
+        "noPlugins": "Enable another plugin that supports music search and playback.",
+        "readFailed": "Couldn’t load a playlist. Retry or change your selection.",
+        "privacy": "Matching sends song titles and artists to the selected plugin. Your playlists stay unchanged until you confirm.",
+        "search": "Find matches",
+        "progress": "Searched {done} / {total}",
+        "stop": "Pause",
+        "resume": "Resume and retry failed searches",
+        "duplicate": "This match is used twice. Choose another or skip.",
+        "failed": "Search failed. Try again.",
+        "pending": "Pending",
+        "notFound": "No match. Keeping the original.",
+        "keep": "Keeping the original. You can pick a match.",
+        "selected": "Switch to {song}",
+        "collapse": "Collapse",
+        "choose": "Pick version",
+        "skip": "Skip",
+        "reviewHint": "Check the suggested versions before saving. Unselected songs keep their source. Playback depends on the new plugin.",
+        "resolve": "Resolve duplicates",
+        "apply": "Save changes",
+        "confirm": "Switch selected songs to {target}?",
+        "consequences": "This permanently changes playlist entries ({total}), including duplicates merged with existing songs ({merged}). Skipped songs stay unchanged ({skipped}).",
+        "unavailable": "The plugin changed or was disabled. Reset and try again.",
+        "stale": "Your playlists or matches changed. Reset and match again.",
+        "writeFailed": "Couldn’t save. Your original playlists were restored.",
+        "degraded": "Storage error. Restart the app and check your playlists before continuing.",
+        "reviewOnly": "Review unselected or duplicate matches ({count})",
+        "count": {
+            "one": "{count} song selected",
+            "other": "{count} songs selected"
+        },
+        "success": {
+            "one": "Updated {count} playlist entry",
+            "other": "Updated {count} playlist entries"
+        }
+    },
     "playlistDetail": {
         "createdAt": "Created on {date}",
         "notFound": "Playlist not found",

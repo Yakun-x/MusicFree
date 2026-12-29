@@ -8,6 +8,7 @@
 
 ### 新增
 
+- 支持预览并批量更换本地歌单中歌曲的音源（需要插件支持）
 - 支持关闭状态栏歌词的文字阴影（#783）
 - 支持调整状态栏歌词的横向位置（#783）
 - 支持状态栏歌词自动避开前置摄像头挖孔（#783）
@@ -51,6 +52,7 @@
 
 ### Added
 
+- Preview and switch song sources in local playlists in bulk (requires plugin support)
 - Option to turn off the text shadow for status bar lyrics (#783)
 - Adjustable horizontal position for status bar lyrics (#783)
 - Status bar lyrics now skip around the front camera cutout (#783)

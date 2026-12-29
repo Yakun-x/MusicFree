@@ -22,6 +22,7 @@ import { idsContaining } from './membership';
 import { playlistMigrations, runMigrations } from './migrations';
 import { MusicCollection } from './musicCollection';
 import { planRestoreTargets, writeRestoreTargets } from './restoreTargets';
+import { migrateSources } from './sourceMigration';
 import {
     PLAYLIST_DATA_KEY,
     PLAYLIST_INDEX_STORE_ID,
@@ -80,6 +81,7 @@ import type {
     PlaylistStatus,
     RemoveLocalPlaylistsResult,
     RemoveMusicResult,
+    SourceMigration,
     StarredPlaylist,
     StarredPlaylistRestoreMode,
     StarredPlaylistRestoreResult,
@@ -570,6 +572,20 @@ export class Playlist
             }
             this.#commitMusic(playlistId, next);
         });
+    }
+
+    migratePlaylistSources(request: SourceMigration): Promise<void> {
+        return this.#enqueue(() =>
+            migrateSources(
+                request,
+                id => {
+                    this.#assertMusicWritable(id);
+                    return this.#collectionOf(id);
+                },
+                (id, next) => this.#publishMusic(id, next),
+                () => this.#degrade(),
+            ),
+        );
     }
 
     setLocalPlaylistMusic(
@@ -1278,6 +1294,10 @@ export class Playlist
         } catch {
             throw operationError(PlaylistErrorCode.PersistenceFailed);
         }
+        this.#publishMusic(id, next);
+    }
+
+    #publishMusic(id: string, next: MusicCollection): void {
         this.#setCollection(id, next);
         this.#refreshSummary(id, next);
         setLoadedDetail(id, this.#detailOf(id, next));
@@ -1635,6 +1655,7 @@ export type {
     PlaylistStatus,
     RemoveLocalPlaylistsResult,
     RemoveMusicResult,
+    SourceMigration,
     StarredPlaylist,
     StarredPlaylistRestoreMode,
     StarredPlaylistRestoreResult,

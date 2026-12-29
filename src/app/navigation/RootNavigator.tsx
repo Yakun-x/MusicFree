@@ -40,6 +40,7 @@ import SearchInListScreen from '@/pages/searchInList';
 import SearchPageScreen from '@/pages/searchPage';
 import SettingsScreen from '@/pages/settings';
 import ThemeEditorScreen from '@/pages/themeEditor';
+import SourceMigrationScreen from '@/pages/sourceMigration';
 import TopListScreen from '@/pages/topList';
 import TopListDetailScreen from '@/pages/topListDetail';
 
@@ -85,6 +86,11 @@ export function RootNavigator() {
             <Stack.Screen
                 name="PlaylistDetail"
                 component={PlaylistDetailScreen}
+            />
+            <Stack.Screen
+                name="SourceMigration"
+                component={SourceMigrationScreen}
+                options={{ freezeOnBlur: false }}
             />
             <Stack.Screen
                 name="PlaylistEditor"
