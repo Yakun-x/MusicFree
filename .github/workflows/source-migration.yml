@@ -105,9 +105,11 @@ jobs:
 
           # audiofx 的 debug 默认也会回退到正式 .so。使用空开发目录，沿用内建的无音效播放逻辑。
           mkdir android/audiofx/dev-jniLibs
-          mkdir -p android/app/src/migrationQa/res/values
+          # 不注册上游仅供 adb 调试的广播接收器。
+          echo '<manifest />' > android/app/src/debug/AndroidManifest.xml
+          mkdir -p android/app/src/debug/res/values
           echo '<resources><string name="app_name">MusicFree 换源测试</string></resources>' \
-            > android/app/src/migrationQa/res/values/strings.xml
+            > android/app/src/debug/res/values/strings.xml
 
           # 测试包使用内置 Expo bundle，不连接 Metro，也不向正式版地址检查 App 更新。
           python3 - <<'PY'
@@ -132,13 +134,11 @@ jobs:
 
           cat >> android/app/build.gradle <<'GRADLE'
 
-          // React Native 仅跳过普通 debug 的打包。migrationQa 沿用 export:embed，安卓层仍为调试版。
-          react { debuggableVariants = ["debug"] }
+          // 复用 Android 已有的 debug 变体，显式让 React Native 内嵌 Expo bundle。
+          react { debuggableVariants = [] }
           android {
               buildTypes {
-                  migrationQa {
-                      initWith debug
-                      matchingFallbacks = ['debug']
+                  debug {
                       signingConfig signingConfigs.debug
                       applicationIdSuffix '.migrationtest'
                       versionNameSuffix '-migration-test'
@@ -146,16 +146,16 @@ jobs:
                   }
               }
           }
-          androidComponents.beforeVariants(androidComponents.selector().all()) { builder ->
-              builder.enable = builder.buildType == 'migrationQa'
+          androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { builder ->
+              builder.enable = false
           }
           androidComponents.onVariants(androidComponents.selector().all()) { variant ->
-              if (variant.name != 'migrationQa' || variant.applicationId.get() != 'fun.upup.musicfree.migrationtest') {
+              if (variant.name != 'debug' || variant.applicationId.get() != 'fun.upup.musicfree.migrationtest') {
                   throw new GradleException('Unexpected Android variant or application ID')
               }
           }
           gradle.taskGraph.whenReady { graph ->
-              def qa = android.buildTypes.getByName('migrationQa')
+              def qa = android.buildTypes.getByName('debug')
               if (!qa.debuggable || qa.signingConfig != android.signingConfigs.debug ||
                       graph.allTasks.any { it.name =~ /(?i)(release|publish|deploy)/ }) {
                   throw new GradleException('Only the debug-signed migration test build is allowed')
@@ -168,7 +168,7 @@ jobs:
         run: |
           set -euo pipefail
           gradle --no-daemon --no-build-cache --no-configuration-cache --max-workers=2 \
-            -PreactNativeArchitectures="$ABI" :app:testMigrationQaUnitTest :app:assembleMigrationQa
+            -PreactNativeArchitectures="$ABI" :app:assembleDebug :app:testDebugUnitTest
 
       - name: 核验测试包身份、签名和内置运行时
         run: |
@@ -177,7 +177,7 @@ jobs:
           mapfile -t apks < <(find android/app/build/outputs/apk -type f -name '*.apk')
           test "${#apks[@]}" = 1
           apk="${apks[0]}"
-          [[ "$apk" == android/app/build/outputs/apk/migrationQa/*.apk ]]
+          [[ "$apk" == android/app/build/outputs/apk/debug/*.apk ]]
 
           badging="$("$tools/aapt2" dump badging "$apk")"
           grep -Fq "package: name='fun.upup.musicfree.migrationtest'" <<< "$badging"
