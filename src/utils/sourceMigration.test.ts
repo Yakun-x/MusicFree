@@ -1,4 +1,4 @@
-import { matchSources } from './sourceMigration';
+import { matchSources, sourceConflict } from './sourceMigration';
 
 const original = {
     platform: 'old',
@@ -17,6 +17,23 @@ const target = {
     duration: 207,
     extra: { mediaKey: 'simulated' },
 };
+
+test('已有记录和新候选的已知专辑、时长不同则阻止合并', () => {
+    const live = { ...target, album: '现场' };
+    const cut = { ...target, duration: 150 };
+    expect(sourceConflict(original, target)).toBe(false);
+    expect(sourceConflict(original, live)).toBe(true);
+    expect(sourceConflict(original, cut)).toBe(true);
+});
+
+test('忽略非法编号及异常时长，避免写入不可解析的曲目', () => {
+    const hits = ['true', '[object Object]', 'x\u0000y', 'null'].map(id => ({
+        ...target,
+        id,
+    }));
+    hits.push({ ...target, duration: -1 });
+    expect(matchSources(original, hits, 'new').candidates.length).toBe(0);
+});
 
 test('只在信息充分且唯一时预选，并保留目标插件的字段', () => {
     const result = matchSources(original, [target, { ...target }], 'new');

@@ -74,8 +74,9 @@ function useSourceMigration(id: string) {
     useLeaveSelfWhen(saved);
     usePreventRemove(saving && !saved, () => {});
     useEffect(() => {
+        const generation = epoch;
         return () => {
-            epoch.current++;
+            generation.current++;
         };
     }, []);
 

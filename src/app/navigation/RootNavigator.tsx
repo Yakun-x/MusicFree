@@ -39,8 +39,8 @@ import ScanSettingsScreen from '@/pages/scanSettings';
 import SearchInListScreen from '@/pages/searchInList';
 import SearchPageScreen from '@/pages/searchPage';
 import SettingsScreen from '@/pages/settings';
-import ThemeEditorScreen from '@/pages/themeEditor';
 import SourceMigrationScreen from '@/pages/sourceMigration';
+import ThemeEditorScreen from '@/pages/themeEditor';
 import TopListScreen from '@/pages/topList';
 import TopListDetailScreen from '@/pages/topListDetail';
 
