@@ -1,0 +1,191 @@
+name: Source migration · Android test
+run-name: 歌单换源 · Android 测试包 · ${{ github.ref_name }}
+
+on:
+  push:
+    branches: [feature/permanent-source-migration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-migration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migration-test:
+    if: github.ref == 'refs/heads/feature/permanent-source-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      HUSKY: '0'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          persist-credentials: false
+
+      # 不绑定发布环境，不读写任何分支共享的依赖或原生构建缓存。
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: 安装锁定依赖并检查 TypeScript、Lint、依赖边界和单元测试
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --registry=https://registry.npmjs.org/ --replace-registry-host=always
+          npm run typecheck
+          npm run lint
+          npm run depcruise
+          npm test -- --ci --maxWorkers=2
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+          cache-disabled: true
+
+      - name: 准备 Android 编译工具
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || test "${PIPESTATUS[1]}" = 0
+          "$sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.31.6"
+
+      - name: 在临时检出目录中限定唯一的测试变体
+        run: |
+          set -euo pipefail
+          test ! -e android/keystore.properties
+          test ! -e android/app/release.keystore
+          test -f android/app/debug.keystore
+
+          # audiofx 的 debug 默认也会回退到正式 .so。使用空开发目录，沿用内建的无音效播放逻辑。
+          mkdir android/audiofx/dev-jniLibs
+          mkdir -p android/app/src/migrationQa/res/values
+          echo '<resources><string name="app_name">MusicFree 换源测试</string></resources>' \
+            > android/app/src/migrationQa/res/values/strings.xml
+
+          # 测试包使用内置 Expo bundle，不连接 Metro，也不向正式版地址检查 App 更新。
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          host = Path('android/app/src/main/java/fun/upup/musicfree/MainApplication.kt')
+          text = host.read_text()
+          anchor = 'ExpoReactHostFactory.getDefaultReactHost('
+          if text.count(anchor) != 1:
+              raise SystemExit('请重新核对 Expo ReactHost 初始化')
+          host.write_text(text.replace(anchor, anchor + '\n      useDevSupport = false,'))
+
+          updates = Path('src/core/appUpdate/index.ts')
+          text, changes = re.subn(r'const RELEASE_MANIFEST_URLS = \[.*?\] as const;',
+                                  'const RELEASE_MANIFEST_URLS: readonly string[] = [];',
+                                  updates.read_text(), flags=re.S)
+          if changes != 1 or '/release/version.json' in text:
+              raise SystemExit('请重新核对 App 更新地址配置')
+          updates.write_text(text)
+          PY
+
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // React Native 仅跳过普通 debug 的打包。migrationQa 沿用 export:embed，安卓层仍为调试版。
+          react { debuggableVariants = ["debug"] }
+          android {
+              buildTypes {
+                  migrationQa {
+                      initWith debug
+                      matchingFallbacks = ['debug']
+                      signingConfig signingConfigs.debug
+                      applicationIdSuffix '.migrationtest'
+                      versionNameSuffix '-migration-test'
+                      debuggable true
+                  }
+              }
+          }
+          androidComponents.beforeVariants(androidComponents.selector().all()) { builder ->
+              builder.enable = builder.buildType == 'migrationQa'
+          }
+          androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+              if (variant.name != 'migrationQa' || variant.applicationId.get() != 'fun.upup.musicfree.migrationtest') {
+                  throw new GradleException('Unexpected Android variant or application ID')
+              }
+          }
+          gradle.taskGraph.whenReady { graph ->
+              def qa = android.buildTypes.getByName('migrationQa')
+              if (!qa.debuggable || qa.signingConfig != android.signingConfigs.debug ||
+                      graph.allTasks.any { it.name =~ /(?i)(release|publish|deploy)/ }) {
+                  throw new GradleException('Only the debug-signed migration test build is allowed')
+              }
+          }
+          GRADLE
+
+      - name: 运行测试变体的 JVM 单测并构建 arm64 测试 APK
+        working-directory: android
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --no-build-cache --no-configuration-cache --max-workers=2 \
+            -PreactNativeArchitectures=arm64-v8a :app:testMigrationQaUnitTest :app:assembleMigrationQa
+
+      - name: 核验测试包身份、签名和内置运行时
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          mapfile -t apks < <(find android/app/build/outputs/apk -type f -name '*.apk')
+          test "${#apks[@]}" = 1
+          apk="${apks[0]}"
+          [[ "$apk" == android/app/build/outputs/apk/migrationQa/*.apk ]]
+
+          badging="$("$tools/aapt2" dump badging "$apk")"
+          grep -Fq "package: name='fun.upup.musicfree.migrationtest'" <<< "$badging"
+          grep -Eq "^package: .*versionName='[^']+-migration-test'" <<< "$badging"
+          grep -Fxq "application-label:'MusicFree 换源测试'" <<< "$badging"
+          grep -q '^application-debuggable' <<< "$badging"
+
+          certs="$("$tools/apksigner" verify --verbose --print-certs "$apk")"
+          expected="$(keytool -exportcert -keystore android/app/debug.keystore -alias androiddebugkey \
+            -storepass android | sha256sum | cut -d ' ' -f 1)"
+          actual="$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print tolower($NF)}' <<< "$certs")"
+          test "$actual" = "$expected"
+
+          python3 - "$apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              entries = apk.namelist()
+              abis = {path.split('/')[1] for path in entries if path.startswith('lib/') and path.endswith('.so')}
+              if abis != {'arm64-v8a'}:
+                  raise SystemExit('APK ABI 不匹配')
+              if any(path.lower().endswith(('/libaudiofx.so', '.jks', '.keystore', '.p12', 'keystore.properties')) for path in entries):
+                  raise SystemExit('测试包包含不应打包的文件')
+              if not apk.getinfo('assets/index.android.bundle').file_size:
+                  raise SystemExit('缺少 JS bundle')
+              runtime = apk.getinfo('assets/pluginRuntime.hbc')
+              if not runtime.file_size or runtime.compress_type != zipfile.ZIP_STORED:
+                  raise SystemExit('插件运行时缺失或无法直接映射')
+          PY
+
+          mkdir "$RUNNER_TEMP/migration-apk"
+          cp "$apk" "$RUNNER_TEMP/migration-apk/MusicFree-migration-test-arm64-v8a.apk"
+          cd "$RUNNER_TEMP/migration-apk"
+          sha256sum MusicFree-migration-test-arm64-v8a.apk | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: musicfree-migration-test-arm64-v8a-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/migration-apk/MusicFree-migration-test-arm64-v8a.apk
+            ${{ runner.temp }}/migration-apk/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
