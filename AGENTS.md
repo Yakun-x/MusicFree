@@ -56,7 +56,7 @@
 
 ## 原生与构建
 
-- 换源功能分支用 `.github/workflows/source-migration.yml` 在独立 runner 中创建 `migrationQa` 测试变体。仅构建 `fun.upup.musicfree.migrationtest`，使用调试签名和内置 JS 包，关闭正式更新并排除正式音效库。不要用发版工作流替代这项验证。
+- 换源功能分支用 `.github/workflows/source-migration.yml` 在独立 runner 中配置专用的 `debug` 测试包。仅构建 `fun.upup.musicfree.migrationtest`，使用调试签名和内置 JS 包，关闭正式更新并排除正式音效库。默认的本地 debug 配置不含这些更改。不要用发版工作流替代这项验证。
 
 - 包名 / applicationId / namespace = `fun.upup.musicfree`。Kotlin `package` 里 `fun` 是关键字，必须加反引号：`` package `fun`.upup.musicfree ``。
 - release 签名在 `android/keystore.properties`，含密码，**不读取不打印**。
