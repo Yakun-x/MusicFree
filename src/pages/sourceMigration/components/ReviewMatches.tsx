@@ -51,7 +51,12 @@ function SongMatch({
         ? t('sourceMigration.collapse')
         : t('sourceMigration.choose');
     const problem = conflict || status === 'failed';
-    const hint = conflict
+    const version = state.summary?.versions.get(original.id);
+    const hint = version === 'original'
+        ? t('sourceMigration.originalConflict')
+        : version === 'target'
+        ? t('sourceMigration.targetConflict')
+        : conflict
         ? t('sourceMigration.duplicate')
         : status === 'failed'
         ? t('sourceMigration.failed')

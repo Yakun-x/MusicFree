@@ -54,3 +54,33 @@ test('预览统计按歌单算合并数，多个不同原曲指向同一条时�
         new Set(['7']),
     );
 });
+
+test('同源同号跨歌单版本不一时提示冲突，跳过后仍能迁移其余歌曲', () => {
+    const mixed = [
+        { musicList: [{ ...one, album: '' }, two] },
+        { musicList: [one] },
+        { musicList: [{ ...one, album: 'Live' }] },
+    ] as unknown as LocalPlaylistDetail[];
+    const first = { ...pending(one), selected: replacement };
+    const second = { ...pending(two), selected: song('8', 'new') };
+    const result = summarize([first, second], mixed, 'removed');
+    expect(result.versions).toEqual(new Map([['1', 'original']]));
+    expect(result.conflicts).toEqual(new Set(['7']));
+    const skipped = summarize([pending(one), second], mixed, 'removed');
+    expect(skipped.conflicts.size).toBe(0);
+    expect(skipped.changed).toBe(1);
+});
+
+test('目标同号不同版本拒绝合并，改选其他目标后允许提交', () => {
+    const mixed = [
+        { musicList: [one, { ...replacement, duration: 225 }] },
+    ] as unknown as LocalPlaylistDetail[];
+    const first = { ...pending(one), selected: replacement };
+    const result = summarize([first], mixed, 'removed');
+    expect(result.versions).toEqual(new Map([['1', 'target']]));
+    expect(result.conflicts).toEqual(new Set(['7']));
+    const another = { ...first, selected: song('8', 'new') };
+    const changed = summarize([another], mixed, 'removed');
+    expect(changed.conflicts.size).toBe(0);
+    expect(changed.merged).toBe(0);
+});

@@ -1,5 +1,6 @@
 import { getOrCreateMMKV } from '@/infra/storage';
 import { coerceMusicItem, isLocalPlatform, mediaKey } from '@/utils/media';
+import { findVersionConflicts } from '@/utils/sourceMigrationConflicts';
 
 import { MusicCollection } from './musicCollection';
 import {
@@ -85,7 +86,11 @@ function migrateSources(
             plans.set(list.id, MusicCollection.from(entries, current.sortMode));
         }
     }
-    if (matched.size !== replacements.size || merged !== request.merged) {
+    if (
+        matched.size !== replacements.size ||
+        merged !== request.merged ||
+        findVersionConflicts(lists, source, replacements).size
+    ) {
         fail();
     }
 

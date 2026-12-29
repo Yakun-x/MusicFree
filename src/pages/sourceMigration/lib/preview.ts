@@ -1,6 +1,7 @@
 import { withTimeout } from '@/infra/timer';
 import { isLocalPlatform, mediaKey } from '@/utils/media';
 import { matchSources } from '@/utils/sourceMigration';
+import { findVersionConflicts } from '@/utils/sourceMigrationConflicts';
 
 import type { LocalPlaylistDetail } from '@/core/playlist';
 import type { Plugin } from '@/core/plugin';
@@ -102,7 +103,13 @@ function summarize(
             }
         }
     }
-    return { replacements, changed, merged, conflicts };
+    const versions = findVersionConflicts(lists, source, replacements);
+    for (const [id, target] of replacements) {
+        if (versions.has(id)) {
+            conflicts.add(target.id);
+        }
+    }
+    return { replacements, changed, merged, conflicts, versions };
 }
 
 export { groupBySource, pending, searchSong, summarize };

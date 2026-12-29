@@ -111,6 +111,33 @@ test('预览之后有改动，即使只改另一张歌单也不覆盖', () => {
     expect(publish).not.toHaveBeenCalled();
 });
 
+test('写入前核对多张歌单的同源同号歌曲，版本不同则整批拒绝', () => {
+    const { run, add, contents, publish } = setup();
+    const lists = [
+        add('a', [music('1'), music('2')]),
+        add('b', [{ ...music('1'), title: '歌名（现场）' }]),
+    ];
+    const before = new Map(contents);
+    expect(() => run({ lists, merged: 0 })).toThrow(PlaylistErrorCode.InvalidInput);
+    expect(contents).toEqual(before);
+    expect(publish).not.toHaveBeenCalled();
+    run({ lists, merged: 0, replacements: new Map([['2', match]]) });
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(contents.get(playlistStoreId('b'))).toBe(before.get(playlistStoreId('b')));
+});
+
+test('即使请求已确认合并数量，也不能合并到同号的其他歌曲', () => {
+    const { run, add, contents, publish } = setup();
+    const lists = [
+        add('a', [music('1')]),
+        add('b', [music('1'), { ...match, artist: '另一位歌手' }]),
+    ];
+    const before = new Map(contents);
+    expect(() => run({ lists, merged: 1 })).toThrow(PlaylistErrorCode.InvalidInput);
+    expect(contents).toEqual(before);
+    expect(publish).not.toHaveBeenCalled();
+});
+
 test('拒绝多对一、未确认的合并、跨平台和未出现在选中范围的原曲', () => {
     const { run, contents, publish } = setup();
     const before = new Map(contents);
